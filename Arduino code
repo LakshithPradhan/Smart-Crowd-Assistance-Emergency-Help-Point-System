@@ -1,0 +1,125 @@
+// Buttons
+const int btnMed    = 2;
+const int btnEmer   = 3;
+const int btnOther  = 4;
+
+// LEDs
+const int ledMed    = 8;   // Red
+const int ledEmer   = 9;   // Yellow
+const int ledOther  = 10;  // Green
+
+// Buzzer
+const int buzzerPin = 11;
+
+// Ultrasonic
+const int trigPin   = 6;
+const int echoPin   = 7;
+
+unsigned long duration;
+float distanceCm;
+
+// To detect new press (edge)
+bool lastMedState   = HIGH;
+bool lastEmerState  = HIGH;
+bool lastOtherState = HIGH;
+
+void setup() {
+  pinMode(btnMed,   INPUT_PULLUP);
+  pinMode(btnEmer,  INPUT_PULLUP);
+  pinMode(btnOther, INPUT_PULLUP);
+
+  pinMode(ledMed,   OUTPUT);
+  pinMode(ledEmer,  OUTPUT);
+  pinMode(ledOther, OUTPUT);
+  pinMode(buzzerPin, OUTPUT);
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  bool medState   = digitalRead(btnMed);
+  bool emerState  = digitalRead(btnEmer);
+  bool otherState = digitalRead(btnOther);
+
+  // Default outputs OFF
+  digitalWrite(ledMed,   LOW);
+  digitalWrite(ledEmer,  LOW);
+  digitalWrite(ledOther, LOW);
+  digitalWrite(buzzerPin, LOW);
+
+  // MEDICAL button pressed now (LOW) and was not pressed before (HIGH)
+  if (medState == LOW && lastMedState == HIGH) {
+    measureDistance();
+    Serial.print("MEDICAL distance: ");
+    Serial.print(distanceCm);
+    Serial.println(" cm");
+
+    digitalWrite(ledMed, HIGH);
+    digitalWrite(buzzerPin, HIGH);
+    delay(2000);
+  }
+  // EMERGENCY button
+  else if (emerState == LOW && lastEmerState == HIGH) {
+    measureDistance();
+    Serial.print("EMERGENCY distance: ");
+    Serial.print(distanceCm);
+    Serial.println(" cm");
+
+    digitalWrite(ledEmer, HIGH);
+    digitalWrite(buzzerPin, HIGH);
+     delay(2000);
+  }
+  // OTHER ISSUE button
+  else if (otherState == LOW && lastOtherState == HIGH) {
+    measureDistance();
+    Serial.print("OTHER distance: ");
+    Serial.print(distanceCm);
+    Serial.println(" cm");
+
+    digitalWrite(ledOther, HIGH);
+    digitalWrite(buzzerPin, HIGH);
+     delay(2000);
+  }
+
+  // While button is held down, keep LED + buzzer on
+  if (medState == LOW) {
+    digitalWrite(ledMed, HIGH);
+    digitalWrite(buzzerPin, HIGH);
+  } else if (emerState == LOW) {
+    digitalWrite(ledEmer, HIGH);
+    digitalWrite(buzzerPin, HIGH);
+  } else if (otherState == LOW) {
+    digitalWrite(ledOther, HIGH);
+    digitalWrite(buzzerPin, HIGH);
+  }
+
+  // Save states for next loop
+  lastMedState   = medState;
+  lastEmerState  = emerState;
+  lastOtherState = otherState;
+
+  delay(50); // small debounce
+}
+
+void measureDistance() {
+  // Clear trigger
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(5);
+
+  // 10 µs pulse
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  // Echo with timeout
+  duration = pulseIn(echoPin, HIGH, 30000UL);   // 30 ms max[web:62][web:72]
+
+  if (duration == 0) {
+    distanceCm = 0;
+  } else {
+    distanceCm = (duration * 0.0343) / 2.0;     // cm[web:7][web:76]
+  }
+}
